@@ -1,0 +1,4 @@
+gspread>=6.0
+pandas
+requests
+lxml

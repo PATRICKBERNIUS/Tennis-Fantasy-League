@@ -1,0 +1,16 @@
+# Google service account key and config
+project-*.json
+.env
+
+# Run logs
+log.txt
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Quarto scratch files
+.quarto/
+*_files/
