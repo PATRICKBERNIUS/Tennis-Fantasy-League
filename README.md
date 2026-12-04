@@ -1,4 +1,4 @@
-# Big Six League 🎾
+# Tennis Fantasy League 🎾
 
 An automated scoring pipeline for a fantasy tennis league run with friends in Google Sheets. Each week, a Python script scrapes live ATP data, calculates every team's score, and writes the results back to a shared spreadsheet — no manual data entry.
 
@@ -75,14 +75,14 @@ Python · pandas · requests · gspread · Google Sheets API · Windows Task Sch
 3. Create a `config.json` (not committed) with the path to your key file and your sheet ID.
 4. Run the script manually once to check it works:
    ```
-   python big_six.py
+   python tennis_fantasy_league.py
    ```
 5. Optionally, schedule `run.bat` in Windows Task Scheduler.
 
 ### Repository Structure
 
 ```
-big_six.py          # main script
+tennis_fantasy_league.py          # main script
 run.bat             # entry point for Task Scheduler, logs to log.txt
 requirements.txt
 images/             # screenshots used in this README

@@ -14,3 +14,7 @@ venv/
 # Quarto scratch files
 .quarto/
 *_files/
+
+
+automated_fantasy.qmd
+

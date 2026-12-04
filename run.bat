@@ -1,2 +1,2 @@
-cd /d C:\Users\patbe\OneDrive\Documents\big_six
-python big_five_fantasy.py >> log.txt 2>&1
+cd /d C:\Users\patbe\OneDrive\Documents\tennis_fantasy
+python tennis_fantasy_league.py >> log.txt 2>&1
