@@ -1,2 +1,3 @@
-cd /d C:\Users\patbe\OneDrive\Documents\tennis_fantasy
+::allows script to run in current folder
+cd /d "%~dp0"
 python tennis_fantasy_league.py >> log.txt 2>&1
