@@ -1,0 +1,7 @@
+
+{
+  "duel_points": 20,
+  "bonus_points": 50,
+  "bonus_players": ["Jannik Sinner", "Carlos Alcaraz"],
+  "excluded_tournaments": ["davis cup", "laver cup"]
+}

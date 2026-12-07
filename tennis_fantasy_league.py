@@ -12,6 +12,22 @@ from dotenv import load_dotenv
 import os
 
 
+DRY_RUN = True
+
+
+
+
+
+with open("config.json", "r", encoding="utf-8") as file:
+    config_data = json.load(file)
+
+
+dual_points = config_data["dual_points"]
+bonus_points = config_data["bonus_points"]
+bonus_players = config_data["bonus_players"]
+excluded_tourneys = config_data["excluded_tournaments"]
+
+
 
 
 # ----------Spreadsheet----------------
@@ -217,15 +233,15 @@ for i, j in ls:
 
         for idx, m in matches.iterrows():
 
-            if "davis cup" not in m["tournament"].lower() and "laver cup" not in m["tournament"].lower() and not ("stockholm" in m["tournament"].lower() and m["date"].startswith(str(year))):
+            if m["tournament"].lower() not in excluded_tourneys and not ("stockholm" in m["tournament"].lower() and m["date"].startswith(str(year))):
 
                 opp_owner = players_dict.get(strip_accents(matches.loc[idx, "opp_name"]).lower())
 
                 if opp_owner in dual_headers_cleaned and m["result"] == "W" and m["date"] >= dates.get(strip_accents(player[0]).lower(), f"{year-1}1101"):
-                    matches.loc[idx, opp_owner] = 20
+                    matches.loc[idx, opp_owner] = dual_points
 
-                if (matches.loc[idx, "opp_name"] == "Jannik Sinner" or matches.loc[idx, "opp_name"] == "Carlos Alcaraz") and m["result"] == "W" and m["date"] >= dates.get(strip_accents(player[0]).lower(), f"{year-1}1101"):
-                    matches.loc[idx, "Sinner/Alcaraz"] = 50
+                if (matches.loc[idx, "opp_name"] in bonus_players) and m["result"] == "W" and m["date"] >= dates.get(strip_accents(player[0]).lower(), f"{year-1}1101"):
+                    matches.loc[idx, "Sinner/Alcaraz"] = bonus_points
 
                 
 
@@ -235,8 +251,10 @@ for i, j in ls:
 
         test = matches.values.tolist()
 
-        player_sheet.batch_clear(["A2:N"])
+        if DRY_RUN:
+            print(play, "would write", len(matches), "rows")
 
+        player_sheet.batch_clear(["A2:N"])
         player_sheet.update(values=test, range_name="A2")
         print(play, len(matches))
 
