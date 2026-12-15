@@ -10,11 +10,10 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from dotenv import load_dotenv
 import os
+import numpy as np
 
 
-DRY_RUN = True
-
-
+DRY_RUN = False
 
 
 
@@ -22,10 +21,16 @@ with open("config.json", "r", encoding="utf-8") as file:
     config_data = json.load(file)
 
 
-dual_points = config_data["dual_points"]
+duel_points = config_data["duel_points"]
 bonus_points = config_data["bonus_points"]
 bonus_players = config_data["bonus_players"]
 excluded_tourneys = config_data["excluded_tournaments"]
+
+
+
+current_year = datetime.today().year
+previous_year = current_year - 1
+
 
 
 
@@ -48,21 +53,6 @@ summary = sh.worksheet(title="Summary")
 
 
 
-# --------Retry Logic ----------------
-session = requests.Session()
-retries = Retry(
-    total=3,
-    backoff_factor=1,
-    status_forcelist=[500, 502, 503, 504],
-    allowed_methods=["GET", "POST"]
-)
-session.mount("https://", HTTPAdapter(max_retries=retries))
-session.mount("http://", HTTPAdapter(max_retries=retries))
-
-
-
-
-
 
 # ----------ATP Race----------------
 
@@ -72,7 +62,7 @@ today = datetime.now().strftime("%Y%m%d")
 # logic for end of year points cutoff. 
 
 if f"{year}1116" <= today <= f"{year}1231":
-    live_race = session.get("https://live-tennis.eu/en/atp-live-ranking")
+    live_race = requests.get("https://live-tennis.eu/en/atp-live-ranking")
 
     live_race.encoding = "utf-8"
 
@@ -82,7 +72,7 @@ if f"{year}1116" <= today <= f"{year}1231":
 
     table = table.iloc[:, [0,3,6]].copy()
 else:
-    live_race = session.get("https://live-tennis.eu/en/atp-race")
+    live_race = requests.get("https://live-tennis.eu/en/atp-race")
 
 
     live_race.encoding = "utf-8"
@@ -123,15 +113,8 @@ df["points"] = df["points"].astype(int)
 
 
 
+# ----------Match Data and Logic----------------
 
-
-
-
-
-
-
-
-# ----------Tennis Abstract and Match Logic----------------
 
 players_tab = sh.worksheet(title="Players")
 dates = {}
@@ -160,92 +143,104 @@ for i in players_loc:
 
 
 
-print("Timestamp: ", datetime.now().strftime("%Y-%m-%d %H:%M"))
+
+
+
+
+r = requests.get('https://stats.tennismylife.org/api/data-files')
+
+t = r.json()
+
+files = t.get("files")
+
+rel_files = [link["url"] for link in files if (any(y in link["url"] for y in [str(current_year), str(previous_year)]) 
+            or "ongoing_tourneys" in link["url"]) 
+            and "wta" not in link["url"]
+            ]
+
+
+
+dfs = [pd.read_csv(i) for i in rel_files]
+
+full_matches_df = pd.concat(dfs, ignore_index=True)
+full_matches_df[["winner_name", "loser_name"]] = full_matches_df[["winner_name", "loser_name"]].map(lambda x: strip_accents(x).lower())
+
+
+
+
+
 
 for i, j in ls:
     member = summary.get(f"{i}2")[0][0]
     players_points = []
     b = summary.get(f"{i}3:{i}8")
     for player in b:
-        points = df.loc[df["player"].str.lower() == strip_accents(player[0]).lower(), "points"].iloc[0] if strip_accents(player[0]).lower() in df["player"].str.lower().values else 0
+        play = strip_accents(player[0]).lower()
+        points = df.loc[df["player"].str.lower() == play, "points"].iloc[0] if play in df["player"].str.lower().values else 0
         players_points.append(int(points))
         
 
 
-        play = player[0]
         
 
-        play_for_link = strip_accents(play.title().replace(" ", "")).replace("-", "")
-
-        link = f"https://www.tennisabstract.com/cgi-bin/player-classic.cgi?p={play_for_link}&f=A{year}qq"
 
 
-        r = session.get(link).text
+        player_matches_df = full_matches_df[(full_matches_df["winner_name"] == play) | (full_matches_df["loser_name"] == play)].reset_index(drop=True)
 
-        s = "var matchmx = "
+        did_player_win = player_matches_df["winner_name"] == play
 
-        start = r.find(s) + len(s)
-        end = r.find("];", start)
-
-
-        json_response = json.loads(r[start:end + 1]) 
-
-
-        matches_df = pd.DataFrame(json_response)
-
+        pm_df = pd.DataFrame()
+        pm_df["result"] = np.where(did_player_win, "W", "L")
+        pm_df[["date", "tournament", "surface", "round"]] = player_matches_df[["tourney_date", "tourney_name", "surface", "round"]]
+        pm_df["rank"] = np.where(did_player_win, player_matches_df["winner_rank"], player_matches_df["loser_rank"])
+        pm_df["opp_rank"] = np.where(did_player_win, player_matches_df["loser_rank"], player_matches_df["winner_rank"])
+        pm_df["opp_name"] = np.where(did_player_win, player_matches_df["loser_name"], player_matches_df["winner_name"])
+        pm_df["score"] = player_matches_df["score"]
 
 
-        cols = {
-            4: "result",
-            0: "date",
-            1: "tournament",
-            2: "surface",
-            8: "round",
-            5: "rank",
-            12: "opp_rank",
-            11: "opp_name",
-            9: "score",
-            
-        }
+        pm_df["date"] = pm_df["date"].astype(str)
 
 
-        player_sheet = sh.worksheet(title=play)
+
+
+        player_sheet = sh.worksheet(title=player[0])
 
         headers = player_sheet.row_values(1)
-        dual_headers = [d for d in headers if d.lower().startswith("duels_")]
-        dual_headers_cleaned = [d.lower().replace("duels_", "") for d in dual_headers]
+        duel_headers = [d for d in headers if d.lower().startswith("duels_")]
+        duel_headers_cleaned = [d.lower().replace("duels_", "") for d in duel_headers]
 
         
 
 
 
 
-        matches = matches_df[list(cols.keys())].rename(columns=cols)
-        matches = matches[matches["date"].str.startswith(str(year)) | (matches["date"].str.startswith(str(year - 1)) & matches["tournament"].str.lower().str.contains("stockholm"))]
+        matches = pm_df[pm_df["date"].str.startswith(str(year)) | (pm_df["date"].str.startswith(str(year - 1)) & pm_df["tournament"].str.lower().str.contains("stockholm"))].copy()
 
-        for owner in dual_headers_cleaned:
+        for owner in duel_headers_cleaned:
             matches[owner] = 0
 
         
 
         matches["Sinner/Alcaraz"] = 0
 
+        matches = matches.fillna("").sort_index(ascending=False).reset_index(drop=True).copy()
+
 
         for idx, m in matches.iterrows():
 
-            if m["tournament"].lower() not in excluded_tourneys and not ("stockholm" in m["tournament"].lower() and m["date"].startswith(str(year))):
+            if not any(t in m["tournament"].lower() for t in excluded_tourneys) and not ("stockholm" in m["tournament"].lower() and m["date"].startswith(str(year))):
 
                 opp_owner = players_dict.get(strip_accents(matches.loc[idx, "opp_name"]).lower())
 
-                if opp_owner in dual_headers_cleaned and m["result"] == "W" and m["date"] >= dates.get(strip_accents(player[0]).lower(), f"{year-1}1101"):
-                    matches.loc[idx, opp_owner] = dual_points
+                if opp_owner in duel_headers_cleaned and m["result"] == "W" and m["date"] >= dates.get(strip_accents(player[0]).lower(), f"{year-1}1101"):
+                    matches.loc[idx, opp_owner] = duel_points
 
                 if (matches.loc[idx, "opp_name"] in bonus_players) and m["result"] == "W" and m["date"] >= dates.get(strip_accents(player[0]).lower(), f"{year-1}1101"):
                     matches.loc[idx, "Sinner/Alcaraz"] = bonus_points
 
                 
-
-
+        # re-capitalize player names.
+        matches["opp_name"] = matches["opp_name"].str.title()
         
 
 
@@ -253,20 +248,22 @@ for i, j in ls:
 
         if DRY_RUN:
             print(play, "would write", len(matches), "rows")
-
-        player_sheet.batch_clear(["A2:N"])
-        player_sheet.update(values=test, range_name="A2")
-        print(play, len(matches))
+        else:
+            player_sheet.batch_clear(["A2:N"])
+            player_sheet.update(values=test, range_name="A2")
+            print(play, len(matches))
 
         time.sleep(5)
 
     column_values = [[point] for point in players_points]
 
-    
-    summary.update(values=column_values, range_name=f"{j}13:{j}18")
-
-summary.update(values=[[datetime.now().strftime("%Y-%m-%d %H:%M")]], range_name="E36")
-
-    
+    if DRY_RUN:
+        print("Would write", column_values, "to", f"{j}13:{j}18")
+    else:
+        summary.update(values=column_values, range_name=f"{j}13:{j}18")
 
 
+if DRY_RUN:
+    print("Would write on ", datetime.now().strftime("%Y-%m-%d %H:%M"))
+else:
+    summary.update(values=[[datetime.now().strftime("%Y-%m-%d %H:%M")]], range_name="E36")
