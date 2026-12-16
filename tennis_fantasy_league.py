@@ -1,4 +1,4 @@
-from gspread import worksheet
+
 import gspread
 from datetime import datetime
 import requests
@@ -39,8 +39,7 @@ previous_year = current_year - 1
 load_dotenv()
 google_key = os.getenv("GOOGLE_KEY")
 
-#sheet_id = os.getenv("SHEET_ID")
-sheet_id = "1v3L6F5GYlOB773WpBF-MtV_OWT0nhQcQCBS6jjov2YE"
+sheet_id = os.getenv("SHEET_ID")
 
 
 gc = gspread.service_account(filename=google_key)
@@ -202,22 +201,35 @@ for i, j in ls:
 
         pm_df["date"] = pm_df["date"].astype(str)
 
+        
 
-        if DRY_RUN:
-            print("Would update or create sheet for ", player[0])
-        else:
-            try:
-                player_sheet = sh.worksheet(title=player[0])
-            except gspread.WorksheetNotFound:
+
+        
+        try:
+            player_sheet = sh.worksheet(title=player[0])
+            headers = player_sheet.row_values(1)
+            
+        except gspread.WorksheetNotFound:
+
+            new_headers = pm_df.columns.tolist()
+            other_owners = ["Duels_" + o.title() for o in player_owners if o != member.lower()]
+            headers = new_headers + other_owners + [bonus_players_column_label]
+
+            if DRY_RUN:
+                print("Would update or create sheet for ", player[0])
+                
+    
+            else:
                 template = sh.worksheet("Example_Player_Tab")
                 player_sheet = template.duplicate(new_sheet_name=player[0], insert_sheet_index=len(sh.worksheets()))
-                new_headers = pm_df.columns.tolist()
-                other_owners = ["Duels_" + o.title() for o in player_owners if o != member.lower()]
-                new_headers = new_headers + other_owners + [bonus_players_column_label]
-                # player_sheet = sh.add_worksheet(title=player[0], rows=1000, cols=len(new_headers))
-                player_sheet.update(range_name="A1", values=[new_headers])
+                
+                
+                
+                player_sheet.update(range_name="A1", values=[headers])
 
-        headers = player_sheet.row_values(1)
+                
+
+        
         duel_headers = [d for d in headers if d.lower().startswith("duels_")]
         duel_headers_cleaned = [d.lower().replace("duels_", "") for d in duel_headers]
 
@@ -248,7 +260,7 @@ for i, j in ls:
                     matches.loc[idx, opp_owner] = duel_points
 
                 if (matches.loc[idx, "opp_name"] in bonus_players) and m["result"] == "W" and m["date"] >= dates.get(strip_accents(player[0]).lower(), f"{year-1}1101"):
-                    matches.loc[idx, "Sinner/Alcaraz"] = bonus_points
+                    matches.loc[idx, bonus_players_column_label] = bonus_points
 
                 
         # re-capitalize player names.
