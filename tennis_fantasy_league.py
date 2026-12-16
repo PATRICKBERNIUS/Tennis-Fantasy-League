@@ -1,3 +1,4 @@
+from gspread import worksheet
 import gspread
 from datetime import datetime
 import requests
@@ -6,8 +7,6 @@ import unicodedata
 import json
 import time
 from io import StringIO
-from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 from dotenv import load_dotenv
 import os
 import numpy as np
@@ -24,6 +23,7 @@ with open("config.json", "r", encoding="utf-8") as file:
 duel_points = config_data["duel_points"]
 bonus_points = config_data["bonus_points"]
 bonus_players = config_data["bonus_players"]
+bonus_players_column_label = "/".join(p.split()[-1] for p in bonus_players)
 excluded_tourneys = config_data["excluded_tournaments"]
 
 
@@ -39,7 +39,8 @@ previous_year = current_year - 1
 load_dotenv()
 google_key = os.getenv("GOOGLE_KEY")
 
-sheet_id = os.getenv("SHEET_ID")
+#sheet_id = os.getenv("SHEET_ID")
+sheet_id = "1v3L6F5GYlOB773WpBF-MtV_OWT0nhQcQCBS6jjov2YE"
 
 
 gc = gspread.service_account(filename=google_key)
@@ -135,11 +136,12 @@ ls = list(zip(players_loc, points_loc))
 
 
 players_dict = {}
+player_owners = []
 for i in players_loc:
     member = summary.get(f"{i}2")[0][0]
+    player_owners.append(member.lower())
     for player in summary.get(f"{i}3:{i}8"):
         players_dict[strip_accents(player[0]).lower()] = member.lower()
-
 
 
 
@@ -201,9 +203,19 @@ for i, j in ls:
         pm_df["date"] = pm_df["date"].astype(str)
 
 
-
-
-        player_sheet = sh.worksheet(title=player[0])
+        if DRY_RUN:
+            print("Would update or create sheet for ", player[0])
+        else:
+            try:
+                player_sheet = sh.worksheet(title=player[0])
+            except gspread.WorksheetNotFound:
+                template = sh.worksheet("Example_Player_Tab")
+                player_sheet = template.duplicate(new_sheet_name=player[0], insert_sheet_index=len(sh.worksheets()))
+                new_headers = pm_df.columns.tolist()
+                other_owners = ["Duels_" + o.title() for o in player_owners if o != member.lower()]
+                new_headers = new_headers + other_owners + [bonus_players_column_label]
+                # player_sheet = sh.add_worksheet(title=player[0], rows=1000, cols=len(new_headers))
+                player_sheet.update(range_name="A1", values=[new_headers])
 
         headers = player_sheet.row_values(1)
         duel_headers = [d for d in headers if d.lower().startswith("duels_")]
@@ -221,7 +233,7 @@ for i, j in ls:
 
         
 
-        matches["Sinner/Alcaraz"] = 0
+        matches[bonus_players_column_label] = 0
 
         matches = matches.fillna("").sort_index(ascending=False).reset_index(drop=True).copy()
 
