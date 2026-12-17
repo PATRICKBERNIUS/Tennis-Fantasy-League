@@ -32,6 +32,11 @@ current_year = datetime.today().year
 previous_year = current_year - 1
 
 
+headers = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+}
+
+
 
 
 
@@ -62,7 +67,7 @@ today = datetime.now().strftime("%Y%m%d")
 # logic for end of year points cutoff. 
 
 if f"{year}1116" <= today <= f"{year}1231":
-    live_race = requests.get("https://live-tennis.eu/en/atp-live-ranking")
+    live_race = requests.get("https://live-tennis.eu/en/atp-live-ranking", headers=headers)
 
     live_race.encoding = "utf-8"
 
@@ -72,7 +77,7 @@ if f"{year}1116" <= today <= f"{year}1231":
 
     table = table.iloc[:, [0,3,6]].copy()
 else:
-    live_race = requests.get("https://live-tennis.eu/en/atp-race")
+    live_race = requests.get("https://live-tennis.eu/en/atp-race", headers=headers)
 
 
     live_race.encoding = "utf-8"
@@ -148,7 +153,7 @@ for i in players_loc:
 
 
 
-r = requests.get('https://stats.tennismylife.org/api/data-files')
+r = requests.get('https://stats.tennismylife.org/api/data-files', headers=headers)
 
 t = r.json()
 
