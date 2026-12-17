@@ -66,7 +66,7 @@ if f"{year}1116" <= today <= f"{year}1231":
 
     live_race.encoding = "utf-8"
 
-    t = pd.read_html(StringIO(live_race.text))
+    t = pd.read_html(StringIO(live_race.text), flavor="lxml")
 
     table = t[9]
 
@@ -77,7 +77,7 @@ else:
 
     live_race.encoding = "utf-8"
 
-    t = pd.read_html(StringIO(live_race.text))
+    t = pd.read_html(StringIO(live_race.text), flavor="lxml")
 
     table = t[10]
 
