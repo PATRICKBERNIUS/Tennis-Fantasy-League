@@ -33,7 +33,7 @@ previous_year = current_year - 1
 
 
 req_headers = {
-    "User-Agnet": "Tennis-Fantasy-League/1.0 (+https://github.com/PATRICKBERNIUS/Tennis-Fantasy-League)"
+    "User-Agent": "Tennis-Fantasy-League/1.0 (+https://github.com/PATRICKBERNIUS/Tennis-Fantasy-League)"
 }
 
 
