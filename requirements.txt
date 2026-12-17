@@ -1,6 +1,6 @@
-gspread>=6.0
-pandas
-requests
-lxml
-python-dotenv
-numpy
+gspread==6.2.1
+pandas==2.3.3
+numpy==2.3.3
+requests==2.32.3
+lxml==6.0.2
+python-dotenv==1.0.1

@@ -1,0 +1,49 @@
+name: Weekly Fantasy Update
+
+on:
+  schedule: 
+    - cron: "12 12 * * 1"
+  workflow_dispatch:
+
+jobs:
+  run-digest:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+
+
+      - name: Write service account key
+        env:
+          GOOGLE_KEY_B64: ${{  secrets.GOOGLE_KEY_B64  }}
+        run: echo "$GOOGLE_KEY_B64" | base64 -d > project-ci.sjon
+
+
+
+
+      - name: Run fantasy update
+        env:
+          GOOGLE_KEY: project-ci.json
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+
+        run: python tennis_fantasy_league.py
+
+
+  
+
+
+
+  
