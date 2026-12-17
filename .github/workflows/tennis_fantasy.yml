@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  run-digest:
+  run-league:
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -29,7 +29,7 @@ jobs:
       - name: Write service account key
         env:
           GOOGLE_KEY_B64: ${{  secrets.GOOGLE_KEY_B64  }}
-        run: echo "$GOOGLE_KEY_B64" | base64 -d > project-ci.sjon
+        run: echo "$GOOGLE_KEY_B64" | base64 -d > project-ci.json
 
 
 
