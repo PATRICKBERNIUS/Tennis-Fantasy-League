@@ -53,17 +53,25 @@ There's also a tab called `Example_Player_Tab`. **Leave it alone** — the scrip
 
 Once the players and owners are specified, the script does the rest.
 
-### 2. Install Python and the script
+### 2. Get the code
+
+Click **Use this template → Create a new repository** at the top of this page. That gives you your own copy of the project, which you'll need if you want the weekly run to happen on GitHub rather than on your own computer.
+
+Then clone your new repository:
 
 ```bash
-git clone https://github.com/PATRICKBERNIUS/Tennis-Fantasy-League.git
-cd Tennis-Fantasy-League
+git clone https://github.com/YOUR-USERNAME/YOUR-REPO.git
+cd YOUR-REPO
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
 Needs Python 3.9 or newer. On macOS or Linux the activate line is `source .venv/bin/activate`; everything else is the same.
+
+If you only ever plan to run it by hand on your own machine, you can skip the template step and clone this repository directly instead.
+
+Your copy won't pick up later fixes to this project automatically — the data sources occasionally change and need patching — so it's worth clicking **Watch** on this repository if you'd like to hear about them.
 
 ### 3. Let the script into your spreadsheet
 
@@ -115,9 +123,9 @@ The "Last updated" cell on the Summary tab only changes when a run finishes clea
 
 ### Or run it on GitHub Actions
 
-Optional, and only worth it if you'd rather not depend on your own computer being switched on. The repo includes a workflow at `.github/workflows/tennis_fantasy.yml` that runs every Monday.
+Optional, and only worth it if you'd rather not depend on your own computer being switched on. Your repository already includes a workflow at `.github/workflows/tennis_fantasy.yml` that runs every Monday — it just needs credentials.
 
-You'll need your own copy of the repo, and two secrets added to it under **Settings → Secrets and variables → Actions**:
+Add two secrets under **Settings → Secrets and variables → Actions**:
 
 **`GOOGLE_KEY_B64`** — your key file, base64-encoded so it survives being passed around as text. In PowerShell, from your project folder:
 
@@ -131,7 +139,7 @@ On macOS or Linux: `base64 -i your-key-file.json`. Copy the output — it's one 
 
 Then open the **Actions** tab and use **Run workflow** to test it before trusting the schedule.
 
-Two things to know. Secrets don't carry across when someone forks a repo, so anyone else wanting this has to add their own. And GitHub disables scheduled workflows after 60 days without any activity in the repository — it emails you first, so don't ignore that message.
+Two things to know. If you *forked* this project instead of using the template, GitHub disables scheduled workflows by default and you'll need to turn the workflow on from the Actions tab — a repository created from the template doesn't have that problem. And GitHub disables scheduled workflows after 60 days without any activity in the repository; it emails you first, so don't ignore that message.
 
 ---
 
