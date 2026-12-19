@@ -24,6 +24,7 @@ duel_points = config_data["duel_points"]
 bonus_points = config_data["bonus_points"]
 bonus_players = config_data["bonus_players"]
 bonus_players_column_label = "/".join(p.split()[-1] for p in bonus_players)
+bonus_players = [p.lower() for p in config_data["bonus_players"]]
 excluded_tourneys = config_data["excluded_tournaments"]
 
 
